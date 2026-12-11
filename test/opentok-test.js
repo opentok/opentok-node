@@ -1975,6 +1975,59 @@ describe('#websocketconnect', function() {
     );
   });
 
+  ['selected', 'all', 'none'].forEach(function(subscriptionMode) {
+    it('accepts subscription mode ' + subscriptionMode, function(done) {
+      var scope = nock('https://api.opentok.com:443')
+        .post('/v2/project/123456/connect', {
+          sessionId: this.sessionId,
+          token: this.token,
+          websocket: {
+            uri: goodWebsocketUri,
+            subscriptionMode: subscriptionMode
+          }
+        })
+        .reply(200, {
+          id: 'CONFERENCEID',
+          connectionId: 'CONNECTIONID'
+        });
+
+      this.opentok.websocketConnect(
+        this.sessionId,
+        this.token,
+        goodWebsocketUri,
+        { subscriptionMode: subscriptionMode },
+        function(err, connect) {
+          if (err) {
+            done(err);
+            return;
+          }
+          expect(connect.id).to.equal('CONFERENCEID');
+          expect(connect.connectionId).to.equal('CONNECTIONID');
+          scope.done();
+          done();
+        }
+      );
+    });
+  });
+
+  ['invalid', 1].forEach(function(subscriptionMode) {
+    it('rejects invalid subscription mode ' + subscriptionMode, function(done) {
+      this.opentok.websocketConnect(
+        this.sessionId,
+        this.token,
+        goodWebsocketUri,
+        { subscriptionMode: subscriptionMode },
+        function(err) {
+          expect(err).to.be.an('error');
+          expect(err.message).to.equal(
+            'Invalid subscriptionMode given to websocketConnect'
+          );
+          done();
+        }
+      );
+    });
+  });
+
   it('complains if sessionId, token, Websocket URI, or callback are missing or invalid', function() {
     // Missing all params
     expect(function() {
